@@ -1,0 +1,45 @@
+// Run from the project root with a local server on port 8181.
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.setDefaultTimeout(10000);
+    await page.route('https://**/*', route => route.abort());
+    await page.goto('http://127.0.0.1:8181/');
+    await page.locator('#start').tap();
+    await page.keyboard.press('ArrowUp');
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    assert.deepEqual(await page.evaluate(() => [state.status, state.pending]), ['paused', null]);
+    await page.locator('#start').tap();
+    assert.equal(await page.evaluate(() => state.status), 'playing');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => state.status), 'paused');
+    for (const [width, height] of [[390, 844], [740, 360], [820, 1180], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      const boxes = await page.locator('#board, .touch button').evaluateAll(elements =>
+        elements.filter(el => el.getClientRects().length).map(el => {
+          const { left, right, top, bottom } = el.getBoundingClientRect();
+          return { name: el.id || el.className, left, right, top, bottom };
+        }));
+      assert.ok(boxes.length > 0);
+      for (const box of boxes) {
+        assert.ok(box.left >= -1 && box.right <= width + 1, JSON.stringify({ width, box }));
+        assert.ok(box.bottom > box.top, JSON.stringify(box));
+      }
+    }
+    await page.locator('[data-fullscreen]').click();
+    await page.waitForFunction(() => !!document.fullscreenElement);
+    await page.locator('[data-fullscreen]').click();
+    await page.waitForFunction(() => !document.fullscreenElement);
+    assert.deepEqual(errors, []);
+    console.log('Partida, controles e quatro formatos de tela verificados.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

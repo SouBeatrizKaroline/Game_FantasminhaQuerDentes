@@ -85,3 +85,22 @@ footer{flex-direction:column;text-align:center;font-size:8px;gap:12px}
 
 #overlay{z-index:2;background:#100d1b}
 
+
+#overlay{z-index:2}
+@media (any-pointer:coarse){.touch{display:block}}
+@media (max-width:640px){.game{grid-row:1}main{margin-top:14px}header{padding:12px;gap:6px}.brand{letter-spacing:.6px}.scoreboard{gap:12px}.toolbar{flex-wrap:wrap}}
+html:fullscreen .intro,html:fullscreen footer,html:fullscreen .hint{display:none}
+html:fullscreen main{display:block;margin:8px auto;padding:0 8px;width:min(100%,max(290px,calc(100dvh - 320px)))}
+html:fullscreen header{padding:8px 12px}
+@media (orientation:landscape) and (max-height:620px){
+ .intro,footer,.hint,.edition,.badge,#overlay img{display:none}
+ header{padding:6px 12px}
+ main,html:fullscreen main{display:block;width:min(98%,850px);margin:6px auto;padding:0 6px}
+ .game{display:grid;grid-template-columns:min(54vw,calc(100dvh - 90px)) 1fr;gap:6px 14px;align-items:center;padding:8px}
+ .arena{grid-row:1 / span 3}.scoreboard{padding:0;justify-content:center}.scoreboard strong{font-size:18px}
+ .toolbar,.touch{margin:0;flex-wrap:wrap;justify-content:center}.touch button{height:38px;padding:5px}
+ #overlay{padding:6px}#overlay h2{font-size:16px}#overlay p{margin-bottom:6px}.primary{min-width:0;padding:10px}
+}
+@media (min-width:851px) and (min-height:621px) and (pointer:fine){
+ html:fullscreen main{width:min(100%,calc(100dvh - 210px))}
+}

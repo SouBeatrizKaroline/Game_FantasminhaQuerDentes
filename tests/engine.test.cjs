@@ -10,3 +10,8 @@ test('moving into vacated tail is allowed',()=>{let s=running();s.snake=[{x:2,y:
 test('moving into body ends game',()=>{let s=running();s.snake=[{x:2,y:2},{x:3,y:2},{x:3,y:3},{x:2,y:3}];e.step(s);assert.equal(s.status,'over');});
 test('paused game does not move',()=>{let s=running();s.status='paused';const before=JSON.stringify(s);e.step(s);assert.equal(JSON.stringify(s),before);});
 test('last tooth wins instead of trying to spawn on full board',()=>{let s=running();s.snake=[];for(let y=1;y<=18;y++)for(let x=1;x<=18;x++)if(x!==18||y!==18)s.snake.push({x,y});s.snake.reverse();s.food={x:18,y:18};e.step(s);assert.equal(s.status,'won');assert.equal(s.food,null);});
+
+test('a held direction leaves room for the next corner',()=>{
+ const s=running();e.turn(s,'right');e.turn(s,'up');e.step(s);
+ assert.deepEqual(s.snake[0],{x:9,y:9});
+});

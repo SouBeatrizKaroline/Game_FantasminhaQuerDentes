@@ -19,6 +19,10 @@ const { chromium } = require('playwright');
     assert.equal(await page.evaluate(() => state.status), 'playing');
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => state.status), 'paused');
+    // Chromium can only change its window bounds after leaving native fullscreen.
+    await page.waitForFunction(() => !!document.fullscreenElement);
+    await page.evaluate(() => document.exitFullscreen());
+    await page.waitForFunction(() => !document.fullscreenElement);
     for (const [width, height] of [[390, 844], [740, 360], [820, 1180], [1440, 900]]) {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));

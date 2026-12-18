@@ -8,7 +8,7 @@ function updateMusic(){if(enabled&&state.status==='playing')music.play().catch((
 function render(){const fragment=document.createDocumentFragment();state.snake.forEach((part,i)=>cell(part,i?'snake':'head',fragment));if(state.food)cell(state.food,'food',fragment);$('board').replaceChildren(fragment);$('score').textContent=String(state.score).padStart(2,'0');$('best').textContent=String(best).padStart(2,'0');$('board').setAttribute('aria-label',`Tabuleiro: ${state.score} dentes coletados.`);}
 function cell(point,kind,parent){const el=document.createElement('div');el.className=kind;el.style.gridColumnStart=point.x;el.style.gridRowStart=point.y;parent.append(el);}
 function sync(){const active=state.status==='playing',paused=state.status==='paused';$('overlay').hidden=active;$('pause').disabled=!active&&!paused;$('pause').textContent=paused?'Continuar':'Pausar';$('difficulty').disabled=active||paused;$('badge').textContent=active?'EM BUSCA DE DENTES':paused?'PAUSA PARA RESPIRAR':'VAMOS JOGAR?';updateMusic();}
-function start(){touchStart=null;state=engine.create();state.status='playing';last=performance.now();sync();render();$('announcement').textContent='Partida iniciada. Use as setas ou WASD.';}
+function start(){document.documentElement.classList.add("in-game");touchStart=null;state=engine.create();state.status='playing';last=performance.now();sync();render();$('announcement').textContent='Partida iniciada. Use as setas ou WASD.';}
 function pause(){touchStart=null;state.pending=null;if(state.status==='playing'){state.status='paused';$('title').textContent='Boo está descansando';$('message').textContent='Seu sorriso pode esperar um pouquinho.';$('start').textContent='Continuar';}else if(state.status==='paused'){state.status='playing';last=performance.now();}sync();}
 function finish(){play(overAudio);$('title').textContent=state.status==='won'?'Um sorriso completo!':'Ops! Um pequeno susto.';$('message').textContent=`Você juntou ${state.score} dentinho${state.score===1?'':'s'}. Que tal tentar mais uma vez?`;$('start').textContent='Jogar de novo';$('announcement').textContent=$('message').textContent;sync();$('start').focus({preventScroll:true});}
 function frame(now){
@@ -29,11 +29,19 @@ window.addEventListener('blur',()=>{if(state.status==='playing')pause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.status==='playing')pause();});
 render();sync();requestAnimationFrame(frame);
 
-// Fullscreen is optional. Keep every control inside the same document.
+// Use a play gesture once. After Escape the player decides whether to return.
 ;(() => {
   const root = document.documentElement;
   const buttons = document.querySelectorAll('[data-fullscreen]');
   const supported = document.fullscreenEnabled && root.requestFullscreen;
+  function enterOnPlay(event) {
+    if (!event.target.closest('#start, #restart')) return;
+    document.removeEventListener('click', enterOnPlay, true);
+    if (supported && !document.fullscreenElement) {
+      root.requestFullscreen({navigationUI:'hide'}).catch(() => sync());
+    }
+  }
+  document.addEventListener('click', enterOnPlay, true);
   function sync() {
     const active = Boolean(document.fullscreenElement);
     buttons.forEach(button => {
@@ -45,6 +53,7 @@ render();sync();requestAnimationFrame(frame);
     });
   }
   buttons.forEach(button => button.addEventListener('click', async () => {
+    document.removeEventListener('click', enterOnPlay, true);
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await root.requestFullscreen();

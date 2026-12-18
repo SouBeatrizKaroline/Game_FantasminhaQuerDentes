@@ -104,3 +104,32 @@ html:fullscreen header{padding:8px 12px}
 @media (min-width:851px) and (min-height:621px) and (pointer:fine){
  html:fullscreen main{width:min(100%,calc(100dvh - 210px))}
 }
+
+/* Keep the square grid intact. The surrounding space belongs to the score and controls. */
+html.in-game .intro,html.in-game footer,html.in-game .hint,html.in-game .edition{display:none}
+html.in-game header{padding:6px 12px;border:0;gap:8px}
+html.in-game .brand{margin-right:auto}
+html.in-game .game{background:transparent;box-shadow:none;border:0;padding:0}
+html.in-game .arena{border-color:#b9a8ed42}
+html.in-game main{display:block;margin:0 auto;width:min(100%,calc(100dvh - 180px));max-width:none;padding:0 8px}
+html.in-game .scoreboard{padding-bottom:6px;justify-content:center}
+html.in-game .toolbar,html.in-game .touch{margin-top:6px}
+@media (orientation:portrait){
+ html.in-game main{width:min(100%,max(270px,calc(100dvh - 270px)))}
+ html.in-game .scoreboard strong{font-size:20px}
+}
+@media (orientation:landscape) and (min-aspect-ratio:6/5){
+ html.in-game main{width:min(100%,calc(100dvh + 240px))}
+ html.in-game .game{display:grid;grid-template-columns:minmax(0,1fr) clamp(235px,28vw,300px);gap:8px 16px;align-items:center;justify-content:center}
+ html.in-game .arena{grid-row:1 / 4;width:min(100%,calc(100dvh - 66px));justify-self:center}
+ html.in-game .badge{display:none}
+ html.in-game .scoreboard,html.in-game .toolbar{justify-content:center;flex-wrap:wrap}
+ html.in-game .touch button{height:38px;padding:5px}
+}
+@media (orientation:landscape) and (max-height:420px){
+ html.in-game header{padding:3px 12px}
+ html.in-game .toolbar label{display:none}
+ html.in-game main{width:min(100%,calc(100dvh + 216px))}
+ html.in-game .game{gap:3px 14px}
+ html.in-game .scoreboard strong{font-size:17px}
+}

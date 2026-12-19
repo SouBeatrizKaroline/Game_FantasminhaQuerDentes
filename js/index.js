@@ -58,7 +58,29 @@ function align(pool, points, kind) {
     place(pool[i], p);
   });
 }
+// Reuse the head and trail nodes. The visual step always ends before the next cell.
+const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+function stopStep() {
+  head.getAnimations?.().forEach(animation => animation.cancel());
+  for (const el of segments) el.getAnimations?.().forEach(animation => animation.cancel());
+}
+function animateStep(ms, ate) {
+  if (still.matches || !head.animate || state.status !== 'playing') return;
+  const d = state.direction;
+  head.animate([
+    { transform:'translate(' + (-d.x*100) + '%, ' + (-d.y*100) + '%)' },
+    { transform:'translate(0, 0)' }
+  ], { duration:Math.min(90, ms*.78), easing:'ease-out' });
+  if (ate) {
+    // A mint pulse travels through the first links, even on a long run.
+    segments.slice(0, 4).forEach((el, i) => {
+      el.animate([{backgroundColor:'#c5f18a'}, {backgroundColor:'var(--purple)'}],
+        {duration:ms*1.2, delay:i*ms*.33});
+    });
+  }
+}
 function render(initial = false) {
+  if (initial) stopStep();
   const stage = engine.stages[state.stage];
   if (initial) {
     board.dataset.stage = state.stage;
@@ -66,6 +88,7 @@ function render(initial = false) {
     align(segments, state.snake.slice(1), 'snake');
   } else if (state.status !== 'over') {
     const segment = segments.length < state.snake.length - 1 ? cell('snake') : segments.pop();
+    segment.getAnimations?.().forEach(animation => animation.cancel());
     place(segment, state.snake[1]);
     segments.unshift(segment);
   }
@@ -108,7 +131,8 @@ function start(stage = -1) {
 }
 function pause() {
   touchStart = null;
-  state.pending = null;
+  stopStep();
+  state.pending = state.follow = null;
   if (state.status === 'playing') {
     state.status = 'paused';
     rememberTour();
@@ -122,6 +146,7 @@ function pause() {
   sync();
 }
 function finish() {
+  stopStep();
   const lost = state.status === 'over', cleared = state.status === 'cleared';
   const next = engine.stages[state.stage + 1];
   rememberTour();
@@ -157,6 +182,7 @@ function frame(now) {
       $('announcement').textContent = state.score + ' dentes coletados.';
     }
     render();
+    animateStep(stepMs, state.score > previous);
     if (state.status !== 'playing') finish();
   }
   requestAnimationFrame(frame);
@@ -181,7 +207,7 @@ function swipe(event) {
     if (event.type==='pointerup') touchStart=null;
     return;
   }
-  touchStart=null;
+  touchStart=event.type==='pointerup'?null:{x:event.clientX,y:event.clientY,id:event.pointerId};
   engine.turn(state,Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');
 }
 board.addEventListener('pointermove',swipe);

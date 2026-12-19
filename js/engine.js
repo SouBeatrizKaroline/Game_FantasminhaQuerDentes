@@ -27,21 +27,25 @@
     if (!Number.isInteger(stage) || !stages[stage]) stage = -1;
     const snake = [{x:9,y:10},{x:8,y:10},{x:7,y:10}];
     const walls = stages[stage]?.walls || [];
-    return {snake, stage, walls, direction:directions.right, pending:null,
+    return {snake, stage, walls, direction:directions.right, pending:null, follow:null,
       food:foodFor(snake, Math.random, walls), score:0, status:'ready'};
   }
 
   function turn(state, name) {
     const next = directions[name];
-    if (state.status !== 'playing' || !Object.hasOwn(directions, name) || state.pending) return;
-    if (next === state.direction || (next.x === -state.direction.x && next.y === -state.direction.y)) return;
-    state.pending = next;
+    if (state.status !== 'playing' || !Object.hasOwn(directions, name) || state.follow) return;
+    const previous = state.pending || state.direction;
+    if (next.x * previous.x + next.y * previous.y !== 0) return;
+    // A corner takes one cell. Hold one more corner for the next tick.
+    if (state.pending) state.follow = next;
+    else state.pending = next;
   }
 
   function step(state, random = Math.random) {
     if (state.status !== 'playing') return;
     const dir = state.pending || state.direction;
-    state.pending = null;
+    state.pending = state.follow || null;
+    state.follow = null;
     state.direction = dir;
     const head = {x:state.snake[0].x + dir.x, y:state.snake[0].y + dir.y};
     const eating = same(head, state.food);

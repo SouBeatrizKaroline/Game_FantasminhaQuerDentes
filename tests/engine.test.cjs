@@ -97,3 +97,17 @@ test('dados inconsistentes recuperam apenas a sala válida',()=>{
     assert.equal(r.state.stage,1);
   }
 });
+
+
+test('two corners survive a fast gesture, without reversal or a third stale turn',()=>{
+  const s=running();
+  s.food={x:2,y:2};
+  for(const input of ['up','up','down','left','down'])e.turn(s,input);
+  e.step(s);
+  assert.deepEqual(s.snake[0],{x:9,y:9});
+  e.step(s);
+  assert.deepEqual(s.snake[0],{x:8,y:9});
+  e.step(s);
+  assert.deepEqual(s.snake[0],{x:7,y:9});
+  assert.equal(s.follow,null);
+});

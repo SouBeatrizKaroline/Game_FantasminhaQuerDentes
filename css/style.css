@@ -133,3 +133,39 @@ html.in-game .toolbar,html.in-game .touch{margin-top:6px}
  html.in-game .game{gap:3px 14px}
  html.in-game .scoreboard strong{font-size:17px}
 }
+
+/* The moonlit tour keeps the same sprites and clear grid as classic mode. */
+#overlay{overflow:auto;justify-content:safe center}
+#tour{margin-top:9px;color:#d7cbff;font-size:12px;padding:9px 12px}
+#board:focus{outline:none}
+#board[data-stage="1"]{background-color:#1e1735}
+#board[data-stage="2"]{background-color:#10232f}
+.brick{margin:4%;border:1px solid #af96dd;border-radius:17%;background:linear-gradient(#9175ba 0 21%,#69518e 22% 78%,#473760 79%)}
+.tour .scoreboard{gap:18px}
+.tour #best{font-size:clamp(13px,2.3vw,18px);max-width:145px;line-height:1.12}
+.tour .badge{display:none}
+html.in-game body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+html.in-game .arena{border:0}
+html.in-game main{max-width:100%}
+@media (prefers-reduced-motion:no-preference){
+ .food{animation:shine 1.25s ease-in-out infinite alternate}
+ @keyframes shine{from{transform:scale(.9)}to{transform:scale(1.08);filter:drop-shadow(0 0 7px #c5f18acc)}}
+}
+@media(max-width:420px),(max-height:480px),(min-width:641px) and (max-width:960px){
+ #overlay img{display:none}
+ #overlay{padding:6px}
+ #overlay h2{font-size:17px;margin:4px 0}
+ #overlay p{line-height:1.35;margin:2px 0 8px}
+ #tour,#start{min-width:0;font-size:12px;padding:9px}
+}
+@media(max-width:400px){
+ header,html.in-game header{gap:6px;padding:6px 8px}
+ .brand{font-size:10px;letter-spacing:1px;gap:5px}
+ .toolbar{flex-wrap:wrap;justify-content:center}
+ .scoreboard{gap:12px}
+}
+@media(orientation:landscape) and (max-height:420px){
+ .tour #best{font-size:13px;max-width:120px}
+ .touch button{margin:1px}
+ .tour .scoreboard{gap:10px}
+}

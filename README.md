@@ -44,3 +44,9 @@ Os testes cobrem colisão com parede/corpo, cauda liberada, crescimento, direç�
 ## Origem e créditos
 
 Cópia evoluída de [CtrlAltJam2023_DesafioBoo_FantasminhaQuerDentes](https://github.com/SouBeatrizKaroline/CtrlAltJam2023_DesafioBoo_FantasminhaQuerDentes), de SouBeatrizKaroline, criado durante o Halloween no CTRL ALT Boo. Histórico Git, imagens e sons originais preservados. Esta edição não adiciona uma nova licença sobre os materiais originais.
+
+## Ronda da meia-noite
+
+Na abertura, escolha **Ronda da meia-noite** para explorar três salas. O Quintal da Lua pede cinco dentes. No Salão dos Retratos, desvie de duas fileiras de blocos e colete oito. A Torre do Relógio fecha a ronda com quatro obstáculos e doze dentes.
+
+Cada sala começa com a cauda curta. Se bater, tente novamente na mesma sala. Após concluir uma etapa, **Próxima sala** inicia a seguinte quando você quiser. A pontuação da ronda fica separada do recorde clássico.

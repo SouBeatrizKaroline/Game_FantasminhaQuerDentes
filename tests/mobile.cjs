@@ -41,6 +41,26 @@ const { chromium } = require('playwright');
     await page.waitForFunction(() => !!document.fullscreenElement);
     await page.locator('[data-fullscreen]').click();
     await page.waitForFunction(() => !document.fullscreenElement);
+    await page.reload();
+    await page.locator('#tour').tap();
+    const previous = await page.evaluate(() => best);
+    for (let i = 0; i < 3; i++) {
+      assert.equal(await page.evaluate(() => state.stage), i);
+      await page.evaluate(() => {
+        // Control the next pickup and timing while exercising the actual renderer.
+        state.score = engine.stages[state.stage].goal - 1;
+        state.food = { x: state.snake[0].x + 1, y: state.snake[0].y };
+        last = 0;
+      });
+      await page.locator('#start').waitFor({state:'visible'});
+      assert.equal(await page.evaluate(() => state.status), i === 2 ? 'won' : 'cleared');
+      if (i !== 2) await page.locator('#start').tap();
+    }
+    assert.equal(await page.evaluate(() => best), previous);
+    await page.locator('#tour').tap();
+    assert.equal(await page.evaluate(() => state.stage), -1);
+    await page.keyboard.press('Space');
+    assert.equal(await page.evaluate(() => state.status), 'paused');
     assert.deepEqual(errors, []);
     console.log('Partida, controles e quatro formatos de tela verificados.');
   } finally {

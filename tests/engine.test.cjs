@@ -15,3 +15,48 @@ test('a held direction leaves room for the next corner',()=>{
  const s=running();e.turn(s,'right');e.turn(s,'up');e.step(s);
  assert.deepEqual(s.snake[0],{x:9,y:9});
 });
+
+test('three rooms can be finished by moving and collecting without hitting a wall',()=>{
+  assert.deepEqual(e.stages.map(s=>s.goal), [5, 8, 12]);
+  e.stages.forEach(({goal}, stage)=>{
+    const s={...e.create(stage),status:'playing'};
+    for(let i=0;i<goal;i++) {
+      if(i===7) e.turn(s,'down');
+      const direction=s.pending||s.direction;
+      s.food={x:s.snake[0].x+direction.x,y:s.snake[0].y+direction.y};
+      e.step(s);
+      assert.equal(s.score,i+1);
+    }
+    assert.equal(s.status,stage===2?'won':'cleared');
+    assert.equal(s.food,null);
+    const head=s.snake[0];
+    e.step(s);
+    assert.equal(s.snake[0],head);
+  });
+});
+test('every potential tooth in every room is reachable from the starting square',()=>{
+  for(const [id, room] of e.stages.entries()){
+    const s=e.create(id), key=p=>p.x+','+p.y;
+    const occupied=new Set([...s.snake, ...room.walls].map(key));
+    const allowed=p=>p.x>0&&p.y>0&&p.x<=e.SIZE&&p.y<=e.SIZE&&!occupied.has(key(p));
+    const queue=[s.snake[0]], seen=new Set();
+    for(const p of queue) for(const d of Object.values(e.directions)){
+      const q={x:p.x+d.x,y:p.y+d.y};
+      if(allowed(q)&&!seen.has(key(q))){seen.add(key(q));queue.push(q);}
+    }
+    assert.equal(seen.size,e.SIZE**2-occupied.size);
+    for(let i=0;i<seen.size;i++){
+      const tooth=e.foodFor(s.snake,()=>(i+.5)/seen.size,s.walls);
+      assert(seen.has(key(tooth)));
+    }
+  }
+});
+test('a brick ends the run and retry restores a short trail in the same room',()=>{
+  const s={...e.create(1),status:'playing'};
+  s.snake=[{x:4,y:5},{x:3,y:5},{x:2,y:5}];
+  e.step(s);
+  assert.equal(s.status,'over');
+  const retry=e.create(s.stage);
+  assert.deepEqual([retry.stage,retry.score,retry.snake.length],[1,0,3]);
+  assert.deepEqual(e.create().walls,[]);
+});

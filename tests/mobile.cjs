@@ -43,6 +43,19 @@ const { chromium } = require('playwright');
     await page.waitForFunction(() => !document.fullscreenElement);
     await page.reload();
     await page.locator('#tour').tap();
+    await page.evaluate(() => {
+      state.food = {x:state.snake[0].x+1, y:state.snake[0].y};
+      last = 0;
+      window.requestAnimationFrame(()=>window.dispatchEvent(new Event('pagehide')));
+    });
+    await page.waitForFunction(()=>state.status==='paused');
+    const snapshot = await page.evaluate(()=>JSON.stringify(state));
+    assert.equal(await page.evaluate(()=>state.score),1);
+    await page.reload();
+    assert.match(await page.locator('#tour').innerText(),/Retomar ronda/i);
+    await page.locator('#tour').tap();
+    assert.equal(await page.evaluate(()=>JSON.stringify(state)),snapshot);
+    await page.locator('#start').tap();
     const previous = await page.evaluate(() => best);
     for (let i = 0; i < 3; i++) {
       assert.equal(await page.evaluate(() => state.stage), i);
@@ -54,7 +67,12 @@ const { chromium } = require('playwright');
       });
       await page.locator('#start').waitFor({state:'visible'});
       assert.equal(await page.evaluate(() => state.status), i === 2 ? 'won' : 'cleared');
-      if (i !== 2) await page.locator('#start').tap();
+      if (i===0) {
+        await page.reload();
+        assert.match(await page.locator('#tour').innerText(),/sala 2/i);
+        await page.locator('#tour').tap();
+      } else if (i===1) await page.locator('#start').tap();
+      else assert.equal(await page.evaluate(()=>localStorage.getItem('boo-ronda-v1')),null);
     }
     assert.equal(await page.evaluate(() => best), previous);
     await page.locator('#tour').tap();

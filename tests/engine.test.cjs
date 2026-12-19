@@ -60,3 +60,40 @@ test('a brick ends the run and retry restores a short trail in the same room',()
   assert.deepEqual([retry.stage,retry.score,retry.snake.length],[1,0,3]);
   assert.deepEqual(e.create().walls,[]);
 });
+
+test('ronda recupera o tabuleiro em pausa e aceita outra curva',()=>{
+  const s={...e.create(1),status:'playing'};
+  s.food={x:9,y:9}; e.turn(s,'up'); e.step(s);
+  const save=JSON.parse(JSON.stringify(e.checkpoint(s,15)));
+  const {state,speed,resumed}=e.restore(save);
+  assert.ok(resumed);
+  assert.equal(speed,15);
+  assert.deepEqual(state,{...s,status:'paused'});
+  assert.equal(state.direction,e.directions.up);
+  e.step(state);
+  assert.deepEqual(state.snake,s.snake);
+  state.status='playing'; e.turn(state,'left'); e.step(state);
+  assert.deepEqual(state.snake[0],{x:8,y:9});
+});
+
+test('ronda salva a próxima sala, repete só a sala perdida e termina na torre',()=>{
+  assert.equal(e.checkpoint(e.create(),10),null);
+  assert.equal(e.checkpoint({...e.create(2),status:'won'},10),null);
+  for (const status of ['cleared','over']){
+    const r=e.restore(e.checkpoint({...e.create(1),status},6));
+    assert.equal(r.state.stage,status==='cleared'?2:1);
+    assert.equal(r.state.score,0);
+    assert.equal(r.resumed,false);
+  }
+});
+
+test('dados inconsistentes recuperam apenas a sala válida',()=>{
+  for (const value of [null,{}, {version:1,room:3},{version:1,room:-1},{version:2,room:1}]) assert.equal(e.restore(value),null);
+  const save=e.checkpoint({...e.create(1),status:'playing'},10);
+  for (const bad of [{food:save.snake[1]},{food:{x:5,y:5}},{food:{x:0,y:6}},
+    {snake:[null,null,null]}, {snake:[...save.snake,{x:1,y:1}]}, {snake:[...save.snake,save.snake[0]]}]) {
+    const r=e.restore({...save,...bad});
+    assert.equal(r.resumed,false);
+    assert.equal(r.state.stage,1);
+  }
+});

@@ -63,7 +63,45 @@
     if (!state.food) state.status = 'won';
   }
 
-  const api = {SIZE, directions, stages, foodFor, create, turn, step};
+  // Persist only the moving pieces. Direction comes from the neck, walls from the room.
+  function checkpoint(state, speed) {
+    if (state.stage < 0 || state.status === 'won') return null;
+    const room = state.stage + (state.status === 'cleared' ? 1 : 0);
+    const save = {version:1, room, speed};
+    if (state.status === 'playing' || state.status === 'paused') {
+      save.snake = state.snake.map(({x,y}) => ({x,y}));
+      save.food = {...state.food};
+    }
+    return save;
+  }
+
+  function restore(save) {
+    if (save?.version !== 1 || !Number.isInteger(save.room) || !stages[save.room]) return null;
+    const state = create(save.room);
+    const speed = [6,10,15].includes(save.speed) ? save.speed : 10;
+    const fallback = {state, speed, resumed:false};
+    const body = save.snake;
+    if (!Array.isArray(body) || body.length < 3 || body.length >= stages[save.room].goal + 3) return fallback;
+    const occupied = new Set(state.walls.map(p => p.x + ',' + p.y));
+    for (const p of [...body,save.food]) {
+      if (!Number.isInteger(p?.x) || !Number.isInteger(p?.y) ||
+          p.x < 1 || p.x > SIZE || p.y < 1 || p.y > SIZE) return fallback;
+      const key = p.x + ',' + p.y;
+      if (occupied.has(key)) return fallback;
+      occupied.add(key);
+    }
+    for (let i=1;i<body.length;i++) {
+      if (Math.abs(body[i].x-body[i-1].x) + Math.abs(body[i].y-body[i-1].y) !== 1) return fallback;
+    }
+    state.direction = Object.values(directions).find(d => d.x === body[0].x-body[1].x && d.y === body[0].y-body[1].y);
+    state.snake = body.map(({x,y}) => ({x,y}));
+    state.food = {x:save.food.x,y:save.food.y};
+    state.score = body.length - 3;
+    state.status = 'paused';
+    return {state, speed, resumed:true};
+  }
+
+  const api = {SIZE, directions, stages, foodFor, create, turn, step, checkpoint, restore};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.BooEngine = api;
 })(globalThis);

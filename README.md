@@ -50,3 +50,5 @@ Cópia evoluída de [CtrlAltJam2023_DesafioBoo_FantasminhaQuerDentes](https://gi
 Na abertura, escolha **Ronda da meia-noite** para explorar três salas. O Quintal da Lua pede cinco dentes. No Salão dos Retratos, desvie de duas fileiras de blocos e colete oito. A Torre do Relógio fecha a ronda com quatro obstáculos e doze dentes.
 
 Cada sala começa com a cauda curta. Se bater, tente novamente na mesma sala. Após concluir uma etapa, **Próxima sala** inicia a seguinte quando você quiser. A pontuação da ronda fica separada do recorde clássico.
+
+A ronda registra a sala, o ritmo, a cauda e o próximo dente ao pausar ou sair da página. Também registra cada coleta. **Retomar ronda** mostra o tabuleiro em pausa antes de voltar a andar. Depois de uma colisão, a sala recomeça do início. Concluir a torre libera uma nova ronda. O navegador precisa permitir o armazenamento local para retomar em outra visita.

@@ -2,6 +2,38 @@
 const $=id=>document.getElementById(id), engine=window.BooEngine;
 let state=engine.create(),last=0,enabled=false,best=0,touchStart=null;
 try{best=Math.max(0,Number(localStorage.getItem('boo-best')||localStorage.getItem('hiscore'))||0);}catch{}
+const tourKey = 'boo-ronda-v1';
+let bookmark = null;
+try {
+  const saved = JSON.parse(localStorage.getItem(tourKey));
+  if (engine.restore(saved)) bookmark = saved;
+} catch {}
+function rememberTour() {
+  if (state.stage < 0) return;
+  const data = engine.checkpoint(state, Number($('difficulty').value));
+  bookmark = data;
+  try {
+    if (data) localStorage.setItem(tourKey, JSON.stringify(data));
+    else localStorage.removeItem(tourKey);
+  } catch {
+    $('announcement').textContent = 'A ronda fica disponível apenas nesta aba.';
+  }
+}
+function openTour() {
+  const saved = engine.restore(bookmark);
+  if (!saved) return start(0);
+  $('difficulty').value = String(saved.speed);
+  if (!saved.resumed) return start(saved.state.stage);
+  document.documentElement.classList.add('in-game','tour');
+  state = saved.state;
+  touchStart = null;
+  render(true);
+  $('title').textContent = engine.stages[state.stage].name;
+  $('message').textContent = 'Boo esperou você. Confira o caminho antes de continuar.';
+  $('start').textContent = 'Continuar';
+  sync();
+  $('start').focus({preventScroll:true});
+}
 const music=new Audio('music/music.mp3'),foodAudio=new Audio('music/food.mp3'),overAudio=new Audio('music/gameover.mp3');music.loop=true;music.volume=.25;foodAudio.volume=.5;overAudio.volume=.4;
 function play(audio){if(enabled){audio.currentTime=0;audio.play().catch(()=>{});}}
 function updateMusic(){if(enabled&&state.status==='playing')music.play().catch(()=>{});else music.pause();}
@@ -54,7 +86,10 @@ function sync() {
   $('difficulty').disabled = active || paused;
   $('badge').textContent = active ? 'EM BUSCA DE DENTES' : paused ? 'PAUSA PARA RESPIRAR' : 'VAMOS JOGAR?';
   $('tour').hidden = paused || active;
-  $('tour').textContent = state.stage < 0 ? 'Ronda da meia-noite · 3 fases' : 'Jogar no modo clássico';
+  $('tour').textContent = state.stage >= 0 ? 'Jogar no modo clássico' : bookmark
+    ? 'Retomar ronda · Sala ' + (bookmark.room + 1) + ' de ' + engine.stages.length
+    : 'Ronda da meia-noite · 3 fases';
+  $('overlay').classList.toggle('resting',paused);
   if (active) board.focus({preventScroll:true});
   updateMusic();
 }
@@ -66,6 +101,7 @@ function start(stage = -1) {
   state.status = 'playing';
   last = performance.now();
   render(true);
+  rememberTour();
   sync();
   const room = engine.stages[state.stage];
   $('announcement').textContent = room ? room.name + '. Encontre ' + room.goal + ' dentes e evite os blocos.' : 'Partida iniciada. Use as setas ou WASD.';
@@ -75,6 +111,7 @@ function pause() {
   state.pending = null;
   if (state.status === 'playing') {
     state.status = 'paused';
+    rememberTour();
     $('title').textContent = 'Boo está descansando';
     $('message').textContent = 'Seu sorriso pode esperar um pouquinho.';
     $('start').textContent = 'Continuar';
@@ -87,6 +124,7 @@ function pause() {
 function finish() {
   const lost = state.status === 'over', cleared = state.status === 'cleared';
   const next = engine.stages[state.stage + 1];
+  rememberTour();
   if (lost) play(overAudio);
   $('title').textContent = lost ? 'Ops! Um pequeno susto.' : cleared ? 'Sala concluída!' : 'Um sorriso completo!';
   if (cleared) {
@@ -111,6 +149,7 @@ function frame(now) {
     engine.step(state);
     if (state.score > previous) {
       play(foodAudio);
+      if (state.status === 'playing') rememberTour();
       if (state.stage < 0 && state.score > best) {
         best = state.score;
         try { localStorage.setItem('boo-best', String(best)); } catch {}
@@ -127,7 +166,7 @@ $('start').addEventListener('click', () => {
   if (state.status === 'cleared') return start(state.stage + 1);
   start(state.status === 'won' && state.stage >= 0 ? 0 : state.stage);
 });
-$('tour').addEventListener('click', () => start(state.stage === -1 ? 0 : -1));
+$('tour').addEventListener('click', () => state.stage === -1 ? openTour() : start(-1));
 $('restart').addEventListener('click', () => start(state.stage));
 $('pause').addEventListener('click', pause);
 $('sound').addEventListener('click',()=>{enabled=!enabled;$('sound').textContent=enabled?'Som: ligado':'Som: desligado';$('sound').setAttribute('aria-pressed',String(enabled));updateMusic();});
@@ -135,7 +174,19 @@ const keys={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:
 window.addEventListener('keydown',event=>{if(event.repeat||event.target.matches('select,input,textarea'))return;const direction=keys[event.key]||keys[event.key.toLowerCase()];if(direction){event.preventDefault();engine.turn(state,direction);}else if(event.code==='Space'&&!event.target.matches('button,a')){event.preventDefault();if(!event.repeat)pause();}else if(event.key==='Escape'&&state.status==='playing')pause();});
 document.querySelectorAll('[data-dir]').forEach(button=>button.addEventListener('click',()=>engine.turn(state,button.dataset.dir)));
 $('board').addEventListener('pointerdown',event=>{if(touchStart||state.status!=='playing')return;touchStart={x:event.clientX,y:event.clientY,id:event.pointerId};$('board').setPointerCapture(event.pointerId);});
-$('board').addEventListener('pointerup',event=>{if(touchStart?.id!==event.pointerId)return;const dx=event.clientX-touchStart.x,dy=event.clientY-touchStart.y;touchStart=null;if(Math.max(Math.abs(dx),Math.abs(dy))<15)return;engine.turn(state,Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');});
+function swipe(event) {
+  if(touchStart?.id!==event.pointerId) return;
+  const dx=event.clientX-touchStart.x, dy=event.clientY-touchStart.y;
+  if (Math.max(Math.abs(dx),Math.abs(dy))<15) {
+    if (event.type==='pointerup') touchStart=null;
+    return;
+  }
+  touchStart=null;
+  engine.turn(state,Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');
+}
+board.addEventListener('pointermove',swipe);
+board.addEventListener('pointerup',swipe);
+window.addEventListener('pagehide',()=>{if(state.status==='playing')pause();});
 for(const name of ['pointercancel','lostpointercapture'])$('board').addEventListener(name,e=>{if(touchStart?.id===e.pointerId)touchStart=null;});
 window.addEventListener('blur',()=>{if(state.status==='playing')pause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.status==='playing')pause();});

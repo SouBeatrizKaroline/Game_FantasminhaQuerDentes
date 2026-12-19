@@ -169,3 +169,8 @@ html.in-game main{max-width:100%}
  .touch button{margin:1px}
  .tour .scoreboard{gap:10px}
 }
+
+/* Leave the trail visible behind a paused game. */
+#overlay.resting{background:rgba(16,13,27,.57)}
+#overlay.resting img{display:none}
+#overlay.resting h2,#overlay.resting p{padding:5px 9px;background:#141124ed;border-radius:9px;color:#fff}

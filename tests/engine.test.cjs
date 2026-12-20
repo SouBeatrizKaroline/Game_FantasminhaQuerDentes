@@ -122,3 +122,28 @@ test('as salas novas não têm bolsões sem saída nem peças sobrepostas',()=>{
     assert.equal(e.restore(e.checkpoint({...s,status:'paused'},10)).state.stage,id);
   }
 });
+
+test('checkpoint survives 1,000 deterministic walks across all rooms and speeds',()=>{
+  let seed=93019;
+  const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const turns=Object.keys(e.directions);
+  for(let i=0;i<1000;i++){
+    const s={...e.create(i%e.stages.length),status:'playing'};
+    s.food=e.foodFor(s.snake,rnd,s.walls);
+    const speed=[6,10,15][i%3];
+    for(let tick=0;tick<20;tick++){
+      if(rnd()<.5)e.turn(s,turns[Math.floor(rnd()*turns.length)]);
+      if(rnd()<.2)e.turn(s,turns[Math.floor(rnd()*turns.length)]);
+      e.step(s,rnd);
+      if(s.status!=='playing')break;
+      const saved=JSON.parse(JSON.stringify(e.checkpoint(s,speed)));
+      const r=e.restore(saved);
+      assert.ok(r.resumed);
+      assert.equal(r.speed,speed);
+      assert.equal(r.state.status,'paused');
+      assert.equal(r.state.score,s.score);
+      assert.equal(r.state.direction,s.direction);
+      assert.deepEqual(e.checkpoint(r.state,r.speed),saved);
+    }
+  }
+});

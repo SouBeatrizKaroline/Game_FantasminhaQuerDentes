@@ -10,7 +10,13 @@ const { chromium } = require('playwright');
     page.on('pageerror', error => errors.push(error.message));
     page.setDefaultTimeout(10000);
     await page.route('https://**/*', route => route.abort());
+    await page.addInitScript(() => {
+      localStorage.setItem('boo-best', '1e309');
+      localStorage.setItem('hiscore', '17');
+    });
     await page.goto('http://127.0.0.1:8181/');
+    assert.equal(await page.evaluate(() => best), 17);
+    assert.equal(await page.locator('#best').textContent(), '17');
     await page.locator('#start').tap();
     await page.keyboard.press('ArrowUp');
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));

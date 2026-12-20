@@ -1,7 +1,16 @@
 'use strict';
 const $=id=>document.getElementById(id), engine=window.BooEngine;
 let state=engine.create(),last=0,enabled=false,best=0,touchStart=null;
-try{best=Math.max(0,Number(localStorage.getItem('boo-best')||localStorage.getItem('hiscore'))||0);}catch{}
+// Ignore a damaged record instead of permanently blocking new personal bests.
+try {
+  const maximum = engine.SIZE ** 2 - state.snake.length;
+  for (const key of ['boo-best', 'hiscore']) {
+    const raw = localStorage.getItem(key);
+    if (raw === null || !/^\d+$/.test(raw)) continue;
+    const value = Number(raw);
+    if (value <= maximum) { best = value; break; }
+  }
+} catch {}
 const tourKey = 'boo-ronda-v1';
 let bookmark = null;
 try {

@@ -18,6 +18,15 @@ const { chromium } = require('playwright');
     assert.equal(await page.evaluate(() => best), 17);
     assert.equal(await page.locator('#best').textContent(), '17');
     await page.locator('#start').tap();
+    await page.waitForFunction(() => !!document.fullscreenElement);
+    const board = await page.locator('#board').boundingBox();
+    await page.mouse.move(board.x+board.width/2,board.y+board.height/2);
+    await page.mouse.down();
+    assert.ok(await page.evaluate(() => touchStart !== null));
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    await page.mouse.move(board.x+board.width/2,board.y+board.height/2-48);
+    await page.mouse.up();
+    assert.ok(await page.evaluate(() => !touchStart && !state.pending && !state.follow && state.direction.y===0));
     await page.keyboard.press('ArrowUp');
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     assert.deepEqual(await page.evaluate(() => [state.status, state.pending]), ['paused', null]);
@@ -41,6 +50,7 @@ const { chromium } = require('playwright');
       for (const box of boxes) {
         assert.ok(box.left >= -1 && box.right <= width + 1, JSON.stringify({ width, box }));
         assert.ok(box.bottom > box.top, JSON.stringify(box));
+        assert.ok(box.top >= -1 && box.bottom <= height+1, JSON.stringify({width,height,box}));
       }
     }
     await page.locator('[data-fullscreen]').click();
@@ -87,6 +97,21 @@ const { chromium } = require('playwright');
     assert.equal(await page.evaluate(() => state.stage), -1);
     await page.keyboard.press('Space');
     assert.equal(await page.evaluate(() => state.status), 'paused');
+    const embedded = await browser.newPage({hasTouch:true, viewport:{width:320,height:568}});
+    embedded.on('pageerror', error => errors.push(error.message));
+    await embedded.addInitScript(() => Object.defineProperty(document,'fullscreenEnabled',{value:false}));
+    await embedded.goto('http://127.0.0.1:8181/');
+    await embedded.locator('#start').tap();
+    assert.equal(await embedded.locator('[data-fullscreen]').isVisible(),false);
+    assert.equal(await embedded.evaluate(() => state.status),'playing');
+    await embedded.keyboard.press('Escape');
+    for(const [width,height] of [[320,568],[568,320]]){
+      await embedded.setViewportSize({width,height});
+      await embedded.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      const boxes=await embedded.locator('#board,.touch button,#start').evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect().toJSON()));
+      for(const r of boxes)assert.ok(r.top>=-1&&r.left>=-1&&r.bottom<=height+1&&r.right<=width+1,JSON.stringify({width,height,r}));
+    }
+    await embedded.close();
     assert.deepEqual(errors, []);
     console.log('Partida, controles e quatro formatos de tela verificados.');
   } finally {

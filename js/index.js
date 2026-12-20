@@ -209,7 +209,7 @@ $('sound').addEventListener('click',()=>{enabled=!enabled;$('sound').textContent
 const keys={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
 window.addEventListener('keydown',event=>{if(event.repeat||event.target.matches('select,input,textarea'))return;const direction=keys[event.key]||keys[event.key.toLowerCase()];if(direction){event.preventDefault();engine.turn(state,direction);}else if(event.code==='Space'&&!event.target.matches('button,a')){event.preventDefault();if(!event.repeat)pause();}else if(event.key==='Escape'&&state.status==='playing')pause();});
 document.querySelectorAll('[data-dir]').forEach(button=>button.addEventListener('click',()=>engine.turn(state,button.dataset.dir)));
-$('board').addEventListener('pointerdown',event=>{if(touchStart||state.status!=='playing')return;touchStart={x:event.clientX,y:event.clientY,id:event.pointerId};$('board').setPointerCapture(event.pointerId);});
+$('board').addEventListener('pointerdown',event=>{if(touchStart||state.status!=='playing'||event.button!==0)return;touchStart={x:event.clientX,y:event.clientY,id:event.pointerId};$('board').setPointerCapture(event.pointerId);});
 function swipe(event) {
   if(touchStart?.id!==event.pointerId) return;
   const dx=event.clientX-touchStart.x, dy=event.clientY-touchStart.y;
@@ -220,6 +220,9 @@ function swipe(event) {
   touchStart=event.type==='pointerup'?null:{x:event.clientX,y:event.clientY,id:event.pointerId};
   engine.turn(state,Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');
 }
+// A captured contact can survive rotation. Its old coordinates no longer
+// refer to the same cells and must not queue a corner on release.
+window.addEventListener('resize',()=>{touchStart=null;});
 board.addEventListener('pointermove',swipe);
 board.addEventListener('pointerup',swipe);
 window.addEventListener('pagehide',()=>{if(state.status==='playing')pause();});

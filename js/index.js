@@ -2,19 +2,34 @@
 const $=id=>document.getElementById(id), engine=window.BooEngine;
 let state=engine.create(),last=0,enabled=false,best=0,touchStart=null;
 // Ignore a damaged record instead of permanently blocking new personal bests.
-try {
-  const maximum = engine.SIZE ** 2 - state.snake.length;
+const maximumScore = engine.SIZE ** 2 - state.snake.length;
+function readBest() {
   for (const key of ['boo-best', 'hiscore']) {
     const raw = localStorage.getItem(key);
     if (raw === null || !/^\d+$/.test(raw)) continue;
     const value = Number(raw);
-    if (value <= maximum) { best = value; break; }
+    if (value <= maximumScore) return value;
   }
-} catch {}
+  return 0;
+}
+try { best = readBest(); } catch {}
+function recordScore(score) {
+  best = Math.max(best,score);
+  try {
+    // Another tab or a missed first read may hide a better score.
+    const previous = readBest();
+    if (previous < best) localStorage.setItem('boo-best', String(best));
+    else best = previous;
+  } catch {}
+}
 const tourKey = 'boo-ronda-v1';
-let bookmark = null;
+let bookmark = null, tourUnread = false, tourTemporary = false;
+const temporaryNote = 'A ronda fica disponível apenas nesta aba.';
+let rawTour;
+try { rawTour = localStorage.getItem(tourKey); }
+catch { tourUnread = tourTemporary = true; }
 try {
-  const saved = JSON.parse(localStorage.getItem(tourKey));
+  const saved = JSON.parse(rawTour || 'null');
   if (engine.restore(saved)) bookmark = saved;
 } catch {}
 function rememberTour() {
@@ -22,11 +37,14 @@ function rememberTour() {
   const data = engine.checkpoint(state, Number($('difficulty').value));
   bookmark = data;
   try {
-    if (data) localStorage.setItem(tourKey, JSON.stringify(data));
-    else localStorage.removeItem(tourKey);
-  } catch {
-    $('announcement').textContent = 'A ronda fica disponível apenas nesta aba.';
-  }
+    if (tourUnread && localStorage.getItem(tourKey) === null) tourUnread = false;
+    if (!tourUnread) {
+      if (data) localStorage.setItem(tourKey, JSON.stringify(data));
+      else localStorage.removeItem(tourKey);
+    }
+    tourTemporary = tourUnread;
+  } catch { tourTemporary = true; }
+  if (tourTemporary) $('announcement').textContent = temporaryNote;
 }
 function openTour() {
   const saved = engine.restore(bookmark);
@@ -137,7 +155,9 @@ function start(stage = -1) {
   rememberTour();
   sync();
   const room = engine.stages[state.stage];
-  $('announcement').textContent = room ? room.name + '. Encontre ' + room.goal + ' dentes e evite os blocos.' : 'Partida iniciada. Use as setas ou WASD.';
+  $('announcement').textContent = room
+    ? room.name + '. Encontre ' + room.goal + ' dentes e evite os blocos.' + (tourTemporary ? ' ' + temporaryNote : '')
+    : 'Partida iniciada. Use as setas ou WASD.';
 }
 function pause() {
   touchStart = null;
@@ -147,7 +167,8 @@ function pause() {
     state.status = 'paused';
     rememberTour();
     $('title').textContent = 'Boo está descansando';
-    $('message').textContent = 'Seu sorriso pode esperar um pouquinho.';
+    $('message').textContent = state.stage >= 0 && tourTemporary
+      ? temporaryNote : 'Seu sorriso pode esperar um pouquinho.';
     $('start').textContent = 'Continuar';
   } else if (state.status === 'paused') {
     state.status = 'playing';
@@ -172,6 +193,7 @@ function finish() {
       (lost && state.stage >= 0 ? '. Tente a mesma sala outra vez.' : '.');
   }
   $('start').textContent = cleared ? 'Próxima sala →' : lost && state.stage >= 0 ? 'Tentar novamente' : 'Jogar de novo';
+  if (state.stage >= 0 && tourTemporary) $('message').textContent += ' ' + temporaryNote;
   $('announcement').textContent = $('message').textContent;
   sync();
   $('start').focus({preventScroll:true});
@@ -186,8 +208,7 @@ function frame(now) {
       play(foodAudio);
       if (state.status === 'playing') rememberTour();
       if (state.stage < 0 && state.score > best) {
-        best = state.score;
-        try { localStorage.setItem('boo-best', String(best)); } catch {}
+        recordScore(state.score);
       }
       $('announcement').textContent = state.score + ' dentes coletados.';
     }

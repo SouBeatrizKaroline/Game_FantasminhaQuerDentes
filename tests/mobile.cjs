@@ -112,6 +112,39 @@ const { chromium } = require('playwright');
       for(const r of boxes)assert.ok(r.top>=-1&&r.left>=-1&&r.bottom<=height+1&&r.right<=width+1,JSON.stringify({width,height,r}));
     }
     await embedded.close();
+    // The first read alone fails. Both writes and deletes still work.
+    const denied = await browser.newPage();
+    denied.on('pageerror', error => errors.push(error.message));
+    const slot = 'boo-ronda-v1';
+    const originalSave = JSON.stringify({version:1,room:3,speed:6});
+    await denied.addInitScript(({slot, originalSave}) => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded','1');
+      localStorage.setItem(slot, originalSave);
+      const read = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (name) {
+        if (name === slot) {
+          Storage.prototype.getItem = read;
+          throw new DOMException('Read denied', 'SecurityError');
+        }
+        return read.call(this, name);
+      };
+    }, {slot, originalSave});
+    await denied.goto('http://127.0.0.1:8181/');
+    await denied.evaluate(() => {
+      localStorage.setItem('boo-best', '321');
+      state.snake.push({x:6, y:10});
+      recordScore(1);
+    });
+    assert.deepEqual(await denied.evaluate(() => [best, localStorage.getItem('boo-best')]), [321, '321']);
+    await denied.locator('#tour').click();
+    await denied.evaluate(() => { pause(); state.status = 'won'; rememberTour(); });
+    assert.equal(await denied.evaluate(k => localStorage.getItem(k), slot), originalSave, 'protect the unread save');
+    assert.match(await denied.locator('#announcement').textContent(), /nesta aba/);
+    await denied.reload();
+    assert.ok(await denied.evaluate(() => bookmark?.room === 3 && bookmark.speed === 6), 'the original journey returns after reload');
+    await denied.close();
+    console.log('PASS transient read failure and recovery');
     assert.deepEqual(errors, []);
     console.log('Partida, controles e quatro formatos de tela verificados.');
   } finally {

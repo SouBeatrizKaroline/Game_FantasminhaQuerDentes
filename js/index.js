@@ -93,9 +93,10 @@ function render(initial = false) {
     segments.unshift(segment);
   }
   place(head, state.snake[0]);
+  board.classList.toggle('last-tooth', !!stage && stage.goal - state.score === 1);
   tooth.hidden = !state.food;
   if (state.food) place(tooth, state.food);
-  $('scoreLabel').textContent = stage ? 'FASE ' + (state.stage + 1) + ' / 3' : 'DENTINHOS';
+  $('scoreLabel').textContent = stage ? 'FASE ' + (state.stage + 1) + ' / ' + engine.stages.length : 'DENTINHOS';
   $('score').textContent = stage ? state.score + ' / ' + stage.goal : String(state.score).padStart(2,'0');
   $('bestLabel').textContent = stage ? 'RONDA' : 'SEU RECORDE';
   $('best').textContent = stage ? stage.name : String(best).padStart(2,'0');
@@ -111,7 +112,7 @@ function sync() {
   $('tour').hidden = paused || active;
   $('tour').textContent = state.stage >= 0 ? 'Jogar no modo clássico' : bookmark
     ? 'Retomar ronda · Sala ' + (bookmark.room + 1) + ' de ' + engine.stages.length
-    : 'Ronda da meia-noite · 3 fases';
+    : 'Ronda da meia-noite · ' + engine.stages.length + ' fases';
   $('overlay').classList.toggle('resting',paused);
   if (active) board.focus({preventScroll:true});
   updateMusic();

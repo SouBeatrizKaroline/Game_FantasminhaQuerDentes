@@ -174,3 +174,25 @@ html.in-game main{max-width:100%}
 #overlay.resting{background:rgba(16,13,27,.57)}
 #overlay.resting img{display:none}
 #overlay.resting h2,#overlay.resting p{padding:5px 9px;background:#141124ed;border-radius:9px;color:#fff}
+
+
+/* A escada esfria as cores do relógio. O jardim começa a amanhecer. */
+#board[data-stage="3"] { background-color:#171d39; }
+#board[data-stage="3"] .brick {
+  border-color:#99d1ea;
+  background:linear-gradient(#699fce 0 21%,#3d608f 22% 78%,#294366 79%);
+}
+#board[data-stage="4"] { background-color:#321f38; }
+#board[data-stage="4"] .brick {
+  border-color:#ffc79a;
+  background:linear-gradient(#dc926d 0 21%,#994d65 22% 78%,#612f4e 79%);
+}
+#board.last-tooth .food { position:relative; }
+#board.last-tooth .food::after {
+  content:''; position:absolute; inset:0; border:2px dotted #ffe5a7; border-radius:50%;
+  pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #board.last-tooth .food::after { animation:boo-orbit 3s linear infinite; }
+  @keyframes boo-orbit { to { transform:rotate(1turn); } }
+}

@@ -57,7 +57,9 @@ const { chromium } = require('playwright');
     assert.equal(await page.evaluate(()=>JSON.stringify(state)),snapshot);
     await page.locator('#start').tap();
     const previous = await page.evaluate(() => best);
-    for (let i = 0; i < 3; i++) {
+    const rooms = await page.evaluate(() => engine.stages.length);
+    assert.equal(rooms,5);
+    for (let i = 0; i < rooms; i++) {
       assert.equal(await page.evaluate(() => state.stage), i);
       await page.evaluate(() => {
         // Control the next pickup and timing while exercising the actual renderer.
@@ -66,12 +68,12 @@ const { chromium } = require('playwright');
         last = 0;
       });
       await page.locator('#start').waitFor({state:'visible'});
-      assert.equal(await page.evaluate(() => state.status), i === 2 ? 'won' : 'cleared');
+      assert.equal(await page.evaluate(() => state.status), i === rooms-1 ? 'won' : 'cleared');
       if (i===0) {
         await page.reload();
         assert.match(await page.locator('#tour').innerText(),/sala 2/i);
         await page.locator('#tour').tap();
-      } else if (i===1) await page.locator('#start').tap();
+      } else if (i<rooms-1) await page.locator('#start').tap();
       else assert.equal(await page.evaluate(()=>localStorage.getItem('boo-ronda-v1')),null);
     }
     assert.equal(await page.evaluate(() => best), previous);

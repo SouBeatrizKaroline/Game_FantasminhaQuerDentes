@@ -10,6 +10,16 @@
     {name:'Salão dos Retratos', goal:8, walls:[...rail(5,5,4),...rail(11,14,4)]},
     {name:'Torre do Relógio', goal:12, walls:[
       ...rail(5,4,5,true), ...rail(14,11,5,true), ...rail(10,5,4), ...rail(6,14,4)
+    ]},
+    {name:'Escada de Névoa', goal:14, walls:[
+      ...rail(4,7,3), {x:6,y:6}, ...rail(6,5,4), {x:9,y:4},
+      ...rail(9,3,5),
+      ...rail(13,12,3), {x:13,y:13}, ...rail(10,14,4), {x:10,y:15}, ...rail(6,16,5)
+    ]},
+    {name:'Jardim do Amanhecer', goal:15, walls:[
+      ...rail(4,4,4), ...rail(4,5,3,true), ...rail(12,4,4), ...rail(15,5,3,true),
+      ...rail(4,15,4), ...rail(4,12,3,true), ...rail(12,15,4), ...rail(15,12,3,true),
+      ...rail(8,7,4), ...rail(8,12,4)
     ]}
   ];
   const same = (a,b) => a.x === b.x && a.y === b.y;

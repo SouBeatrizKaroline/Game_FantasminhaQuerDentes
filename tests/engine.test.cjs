@@ -16,8 +16,8 @@ test('a held direction leaves room for the next corner',()=>{
  assert.deepEqual(s.snake[0],{x:9,y:9});
 });
 
-test('three rooms can be finished by moving and collecting without hitting a wall',()=>{
-  assert.deepEqual(e.stages.map(s=>s.goal), [5, 8, 12]);
+test('five rooms can be finished by moving and collecting without hitting a wall',()=>{
+  assert.deepEqual(e.stages.map(s=>s.goal), [5, 8, 12, 14, 15]);
   e.stages.forEach(({goal}, stage)=>{
     const s={...e.create(stage),status:'playing'};
     for(let i=0;i<goal;i++) {
@@ -27,7 +27,7 @@ test('three rooms can be finished by moving and collecting without hitting a wal
       e.step(s);
       assert.equal(s.score,i+1);
     }
-    assert.equal(s.status,stage===2?'won':'cleared');
+    assert.equal(s.status,stage===e.stages.length-1?'won':'cleared');
     assert.equal(s.food,null);
     const head=s.snake[0];
     e.step(s);
@@ -76,9 +76,9 @@ test('ronda recupera o tabuleiro em pausa e aceita outra curva',()=>{
   assert.deepEqual(state.snake[0],{x:8,y:9});
 });
 
-test('ronda salva a próxima sala, repete só a sala perdida e termina na torre',()=>{
+test('ronda salva a próxima sala, repete só a sala perdida e termina no jardim',()=>{
   assert.equal(e.checkpoint(e.create(),10),null);
-  assert.equal(e.checkpoint({...e.create(2),status:'won'},10),null);
+  assert.equal(e.checkpoint({...e.create(4),status:'won'},10),null);
   for (const status of ['cleared','over']){
     const r=e.restore(e.checkpoint({...e.create(1),status},6));
     assert.equal(r.state.stage,status==='cleared'?2:1);
@@ -88,7 +88,7 @@ test('ronda salva a próxima sala, repete só a sala perdida e termina na torre'
 });
 
 test('dados inconsistentes recuperam apenas a sala válida',()=>{
-  for (const value of [null,{}, {version:1,room:3},{version:1,room:-1},{version:2,room:1}]) assert.equal(e.restore(value),null);
+  for (const value of [null,{}, {version:1,room:5},{version:1,room:-1},{version:2,room:1}]) assert.equal(e.restore(value),null);
   const save=e.checkpoint({...e.create(1),status:'playing'},10);
   for (const bad of [{food:save.snake[1]},{food:{x:5,y:5}},{food:{x:0,y:6}},
     {snake:[null,null,null]}, {snake:[...save.snake,{x:1,y:1}]}, {snake:[...save.snake,save.snake[0]]}]) {
@@ -110,4 +110,15 @@ test('two corners survive a fast gesture, without reversal or a third stale turn
   e.step(s);
   assert.deepEqual(s.snake[0],{x:7,y:9});
   assert.equal(s.follow,null);
+});
+
+test('as salas novas não têm bolsões sem saída nem peças sobrepostas',()=>{
+  for(const id of [3,4]){
+    const s=e.create(id), walls=new Set(s.walls.map(p=>p.x+','+p.y));
+    assert.equal(walls.size,s.walls.length);
+    const open=(x,y)=> x>0 && x<=18 && y>0 && y<=18 && !walls.has(x+','+y);
+    for(let y=1;y<=18;y++)for(let x=1;x<=18;x++)if(open(x,y))
+      assert(Object.values(e.directions).filter(d=>open(x+d.x,y+d.y)).length>=2);
+    assert.equal(e.restore(e.checkpoint({...s,status:'paused'},10)).state.stage,id);
+  }
 });
